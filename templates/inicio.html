@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <a href="{% url 'evaluar' %}" style="padding: 10px 20px; background-color: #4CAF50; color: white; text-decoration: none; border-radius: 5px;">
+    Evaluar Calidad de Software
+</a>
+
+    <a href="{% url 'video' %}" style="padding: 10px 20px; background-color: #4CAF50; color: white; text-decoration: none; border-radius: 5px;">
+    video Calidad de Software
+</a>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Calidad de Software - Hacker Drawer</title>
+
+  <!-- Fuente tipo consola -->
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg:#07060a;
+      --matrix-green:#00ff88;
+      --accent-purple:#8b5cf6;
+      --accent-purple-2:#6d28d9;
+      --card-bg: rgba(255,255,255,0.03);
+      --text: #cfeee0;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:'Share Tech Mono', monospace;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
+
+    /* MATRIX (DETRÁS) */
+    #matrix{
+      position:fixed;
+      inset:0;
+      z-index:-2;
+      opacity:1;
+    }
+
+    #bg-overlay{
+      position:fixed;
+      inset:0;
+      z-index:-1;
+      background: linear-gradient(180deg, rgba(107,33,168,0.04) 0%, rgba(37,99,235,0.02) 50%, rgba(0,0,0,0.15) 100%);
+      pointer-events:none;
+    }
+
+    header{
+      padding:40px 20px;
+      text-align:center;
+      border-bottom:1px solid rgba(255,255,255,0.03);
+      backdrop-filter: blur(4px);
+    }
+    header h1{
+      color:var(--accent-purple);
+      font-size:2.2rem;
+      margin:0;
+      text-shadow: 0 0 18px rgba(107,33,168,0.12);
+      letter-spacing:1px;
+    }
+    header p{margin:6px 0 0;font-size:.92rem;color:rgba(255,255,255,0.6)}
+
+    main{max-width:980px;margin:30px auto;padding:0 16px}
+
+    /* Contenedor tipo tablero */
+    .board{
+      display:grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap:18px;
+    }
+
+    /* Estilo de los "cajones" */
+    .drawer{
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius:12px;
+      border-left:6px solid var(--accent-purple);
+      padding:14px 16px;
+      position:relative;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.6);
+      cursor:pointer;
+      transition: transform .18s ease, box-shadow .18s ease;
+      overflow:clip;
+    }
+    .drawer:hover{
+      transform: translateY(-6px);
+      box-shadow: 0 18px 50px rgba(0,0,0,0.7);
+    }
+
+    .drawer .head{
+      display:flex;
+      align-items:center;
+      gap:12px;
+    }
+    .badge{
+      width:46px;height:46px;border-radius:8px;
+      background: linear-gradient(135deg,var(--accent-purple),var(--accent-purple-2));
+      display:flex;align-items:center;justify-content:center;font-weight:700;
+      color:white;box-shadow: 0 6px 18px rgba(107,33,168,0.25);
+    }
+    .title{
+      font-size:1rem;
+      color: #e9e7ff;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      width:100%;
+    }
+    .title h2{font-size:1rem;margin:0}
+    .chev{
+      font-size:1.4rem;color:rgba(255,255,255,0.35);
+      transition: transform .25s ease;
+    }
+    .drawer.active .chev{ transform: rotate(180deg); color:var(--accent-purple); }
+
+    /* contenido colapsable (animado) */
+    .content{
+      max-height:0;
+      overflow:hidden;
+      transition: max-height .45s cubic-bezier(.2,.9,.2,1), opacity .25s ease .05s, transform .35s ease;
+      opacity:0;
+      transform: translateY(-6px);
+      padding-right:6px;
+      margin-top:10px;
+    }
+    .drawer.active .content{
+      opacity:1;
+      transform: translateY(0);
+      max-height:500px;
+    }
+    .content p{margin:0;line-height:1.5;color:rgba(255,255,255,0.82);font-size:.95rem}
+    .content ul{margin:.6rem 0 0;padding-left:1.1rem}
+    .content li{margin:.25rem 0; color: rgba(255,255,255,0.8)}
+
+    .meta{font-size:.78rem;color:rgba(255,255,255,0.45);margin-top:8px}
+
+    footer{
+      text-align:center;padding:28px 12px;color:rgba(255,255,255,0.5);margin-top:40px;border-top:1px solid rgba(255,255,255,0.02)
+    }
+
+    .drawer:focus{outline:3px solid rgba(139,92,246,0.12);outline-offset:4px}
+    @media (max-width:520px){
+      header h1{font-size:1.6rem}
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="matrix" aria-hidden="true"></canvas>
+  <div id="bg-overlay" aria-hidden="true"></div>
+
+  <header>
+    <h1>CALIDAD DE SOFTWARE </h1>
+    <p>Haz clic en un cajón para ver la descripción adecuada. 🎛️</p>
+  </header>
+
+  <main>
+    <div class="board" role="list">
+
+      <article class="drawer" tabindex="0" role="listitem" aria-expanded="false">
+        <div class="head">
+          <div class="badge">Q</div>
+          <div class="title">
+            <h2>¿Qué es calidad de software?</h2>
+            <div class="chev">⌄</div>
+          </div>
+        </div>
+        <div class="content" aria-hidden="true">
+          <p>La calidad del software mide cuánto cumple un sistema con requisitos y expectativas: confiabilidad, eficiencia, seguridad y usabilidad. Afecta directamente la experiencia del usuario y la continuidad del negocio.</p>
+          <div class="meta"></div>
+        </div>
+      </article>
+
+      <article class="drawer" tabindex="0" role="listitem" aria-expanded="false">
+        <div class="head">
+          <div class="badge">N</div>
+          <div class="title">
+            <h2>Normas</h2>
+            <div class="chev">⌄</div>
+          </div>
+        </div>
+        <div class="content" aria-hidden="true">
+          <p>Normas reconocidas: ISO/IEC 25010, ISO/IEC 12207, IEEE 730. Guían procesos, evaluación y documentación para garantizar calidad repetible.</p>
+          <ul>
+            <li>ISO/IEC 25010 — características de calidad</li>
+            <li>ISO/IEC 12207 — ciclo de vida</li>
+            <li>IEEE 730 — aseguramiento de calidad</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="drawer" tabindex="0" role="listitem" aria-expanded="false">
+        <div class="head">
+          <div class="badge">M</div>
+          <div class="title">
+            <h2>Modelos</h2>
+            <div class="chev">⌄</div>
+          </div>
+        </div>
+        <div class="content" aria-hidden="true">
+          <p>Ejemplos: McCall, Boehm, ISO/IEC 9126. Estos modelos ayudan a descomponer la evaluación en atributos medibles.</p>
+        </div>
+      </article>
+
+      <article class="drawer" tabindex="0" role="listitem" aria-expanded="false">
+        <div class="head">
+          <div class="badge">E</div>
+          <div class="title">
+            <h2>Estándares</h2>
+            <div class="chev">⌄</div>
+          </div>
+        </div>
+        <div class="content" aria-hidden="true">
+          <p>Control de versiones (Git), prácticas de codificación, herramientas de pruebas y normas de seguridad. Uniformidad para equipos y proyectos.</p>
+        </div>
+      </article>
+
+      <article class="drawer" tabindex="0" role="listitem" aria-expanded="false">
+        <div class="head">
+          <div class="badge">C</div>
+          <div class="title">
+            <h2>Código y Programación</h2>
+            <div class="chev">⌄</div>
+          </div>
+        </div>
+        <div class="content" aria-hidden="true">
+          <p>Lenguajes: Python, Java, C#. Buenas prácticas: modularidad, pruebas, código legible, revisión por pares y CI/CD.</p>
+        </div>
+      </article>
+
+      <article class="drawer" tabindex="0" role="listitem" aria-expanded="false">
+        <div class="head">
+          <div class="badge">T</div>
+          <div class="title">
+            <h2>Pruebas y Evaluación</h2>
+            <div class="chev">⌄</div>
+          </div>
+        </div>
+        <div class="content" aria-hidden="true">
+          <p>Unitarias, integración, sistema y aceptación. Métricas: cobertura, densidad de defectos, tiempo de resolución y rendimiento.</p>
+        </div>
+      </article>
+
+      <article class="drawer" tabindex="0" role="listitem" aria-expanded="false">
+        <div class="head">
+          <div class="badge">R</div>
+          <div class="title">
+            <h2>Recomendaciones</h2>
+            <div class="chev">⌄</div>
+          </div>
+        </div>
+        <div class="content" aria-hidden="true">
+          <p>Planear QA desde el inicio, automatizar pruebas, realizar auditorías periódicas y capacitar al equipo en estándares y prácticas.</p>
+        </div>
+      </article>
+
+    </div>
+  </main>
+
+  <footer>
+    © 2025 - Proyecto Django |• Desarrollado por me 💜
+  </footer>
+
+  <script>
+    // DRAWER toggle
+    const drawers = document.querySelectorAll('.drawer');
+    drawers.forEach(d => {
+      const content = d.querySelector('.content');
+      const chev = d.querySelector('.chev');
+      function openDrawer() {
+        const isActive = d.classList.toggle('active');
+        d.setAttribute('aria-expanded', isActive ? 'true' : 'false');
+        content.setAttribute('aria-hidden', isActive ? 'false' : 'true');
+        if(isActive) content.style.maxHeight = content.scrollHeight + 20 + 'px';
+        else content.style.maxHeight = '0px';
+      }
+      d.addEventListener('click', (e)=>{ if(e.target.tagName!=='A') openDrawer(); });
+      d.addEventListener('keydown', (ev)=>{ if(ev.key==='Enter'||ev.key===' '){ ev.preventDefault(); openDrawer(); }});
+    });
+
+   
+    const canvas = document.getElementById('matrix');
+    const ctx = canvas.getContext('2d');
+    function resizeCanvas(){canvas.width=window.innerWidth;canvas.height=window.innerHeight;}
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    const letters='ﾊﾐﾋｰｼｽﾐﾏﾒﾓｳﾜﾇﾍﾄﾅﾉﾘﾗｾﾈﾍﾛ0123456789ABCDEF@#$%&*';
+    const fontSize=16;
+    let rightCols=Math.floor(canvas.width*0.2/fontSize);
+    let drops=new Array(rightCols).fill(1);
+
+    function draw(){
+      ctx.fillStyle='rgba(7,6,10,0.12)';
+      ctx.fillRect(0,0,canvas.width,canvas.height);
+      ctx.fillStyle='#00ff88';
+      ctx.font=fontSize+'px monospace';
+      for(let i=0;i<rightCols;i++){
+        const text=letters[Math.floor(Math.random()*letters.length)];
+        const x=canvas.width*0.8+i*fontSize;
+        const y=drops[i]*fontSize;
+        ctx.fillText(text,x,y);
+        if(y>canvas.height && Math.random()>0.975) drops[i]=0;
+        drops[i]++;
+      }
+    }
+    setInterval(draw,50);
+  </script>
+
+</body>
+</html>
